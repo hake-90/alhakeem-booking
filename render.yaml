@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: alhakeem-booking
+    env: node
+    plan: free
+    buildCommand: npm install -g pnpm && pnpm install --frozen-lockfile && BASE_PATH=/ pnpm --filter @workspace/alhakeem-booking run build && pnpm --filter @workspace/api-server run build
+    startCommand: pnpm --filter @workspace/api-server run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: alhakeem-db
+          property: connectionString
+
+databases:
+  - name: alhakeem-db
+    plan: free
+    databaseName: alhakeem
+    user: alhakeem

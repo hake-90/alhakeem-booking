@@ -1,6 +1,8 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
+import path from "node:path";
+import { existsSync } from "node:fs";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -30,5 +32,24 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+// Serve the React frontend in production
+const frontendDist = path.join(
+  __dirname,
+  "..",
+  "..",
+  "alhakeem-booking",
+  "dist",
+  "public",
+);
+
+if (existsSync(frontendDist)) {
+  app.use(express.static(frontendDist));
+  // SPA fallback — send index.html for any non-API route
+  app.get("*", (_req: Request, res: Response) => {
+    res.sendFile(path.join(frontendDist, "index.html"));
+  });
+  logger.info({ frontendDist }, "Serving frontend static files");
+}
 
 export default app;
