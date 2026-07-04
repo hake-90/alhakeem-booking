@@ -120,7 +120,7 @@ export default function BookingPage() {
                           </div>
                         </div>
                         <div className="text-primary font-bold text-xl whitespace-nowrap">
-                          {service.price} ر.س
+                          {service.price}$
                         </div>
                       </CardContent>
                     </Card>
@@ -281,7 +281,7 @@ export default function BookingPage() {
                   </div>
                   <div className="flex justify-between pt-3 border-t border-border mt-3">
                     <span className="text-muted-foreground">الإجمالي:</span>
-                    <span className="font-bold text-primary text-lg">{selectedService?.price} ر.س</span>
+                    <span className="font-bold text-primary text-lg">{selectedService?.price}$</span>
                   </div>
                 </div>
               </div>
