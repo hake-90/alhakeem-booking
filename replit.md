@@ -1,6 +1,6 @@
-# [Project name]
+# صالون الحكيم للحلاقة الرجالية
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+نظام حجز مواعيد لصالون الحكيم: رابط يُرسل على واتساب يتيح للزبائن حجز مواعيد (حلاقة، سنفرة، عريس، تنظيف بشرة) مع لوحة تحكم للحلاق لإدارة الحجوزات.
 
 ## Run & Operate
 

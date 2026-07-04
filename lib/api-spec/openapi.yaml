@@ -3,20 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Barbershop booking API for Salon Al-Hakeem
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: services
+    description: Barbershop services
+  - name: bookings
+    description: Appointment bookings
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +27,196 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /services:
+    get:
+      operationId: listServices
+      tags: [services]
+      summary: List all available services
+      responses:
+        "200":
+          description: List of services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Service"
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List all bookings (admin view)
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: ["string", "null"]
+          description: Filter by date (YYYY-MM-DD)
+        - name: serviceId
+          in: query
+          schema:
+            type: ["integer", "null"]
+          description: Filter by service ID
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+          description: Filter by status (pending, confirmed, cancelled)
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Invalid input or slot unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Slot already taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/slots:
+    get:
+      operationId: getAvailableSlots
+      tags: [bookings]
+      summary: Get available time slots for a specific date and service
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Date in YYYY-MM-DD format
+        - name: serviceId
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Service ID
+      responses:
+        "200":
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimeSlot"
+
+  /bookings/stats:
+    get:
+      operationId: getBookingStats
+      tags: [bookings]
+      summary: Get booking statistics for today and overall
+      responses:
+        "200":
+          description: Booking statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingStats"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateBookingStatus
+      tags: [bookings]
+      summary: Update booking status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingStatusUpdate"
+      responses:
+        "200":
+          description: Booking updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBooking
+      tags: [bookings]
+      summary: Delete a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Booking deleted
+        "404":
+          description: Booking not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +227,126 @@ components:
       required:
         - status
 
+    Service:
+      type: object
+      required: [id, name, nameAr, duration, price, description, descriptionAr]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: string
+        duration:
+          type: integer
+          description: Duration in minutes
+        price:
+          type: number
+        description:
+          type: string
+        descriptionAr:
+          type: string
+        icon:
+          type: ["string", "null"]
+
+    Booking:
+      type: object
+      required: [id, customerName, customerPhone, serviceId, serviceName, serviceNameAr, date, timeSlot, status, createdAt]
+      properties:
+        id:
+          type: integer
+        customerName:
+          type: string
+        customerPhone:
+          type: string
+        serviceId:
+          type: integer
+        serviceName:
+          type: string
+        serviceNameAr:
+          type: string
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        timeSlot:
+          type: string
+          description: Time slot like "10:00"
+        status:
+          type: string
+          description: pending | confirmed | cancelled | completed
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    BookingInput:
+      type: object
+      required: [customerName, customerPhone, serviceId, date, timeSlot]
+      properties:
+        customerName:
+          type: string
+          minLength: 2
+        customerPhone:
+          type: string
+          minLength: 7
+        serviceId:
+          type: integer
+        date:
+          type: string
+        timeSlot:
+          type: string
+        notes:
+          type: string
+
+    BookingStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: pending | confirmed | cancelled | completed
+
+    TimeSlot:
+      type: object
+      required: [time, available]
+      properties:
+        time:
+          type: string
+          description: Time in HH:MM format
+        available:
+          type: boolean
+
+    BookingStats:
+      type: object
+      required: [todayTotal, todayConfirmed, todayPending, totalAllTime, byService]
+      properties:
+        todayTotal:
+          type: integer
+        todayConfirmed:
+          type: integer
+        todayPending:
+          type: integer
+        totalAllTime:
+          type: integer
+        byService:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceStat"
+
+    ServiceStat:
+      type: object
+      required: [serviceId, serviceNameAr, count]
+      properties:
+        serviceId:
+          type: integer
+        serviceNameAr:
+          type: string
+        count:
+          type: integer
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

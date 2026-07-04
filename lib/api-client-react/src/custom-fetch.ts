@@ -17,6 +17,7 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _extraHeaders: Record<string, string> = {};
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -42,6 +43,21 @@ export function setBaseUrl(url: string | null): void {
  */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
+}
+
+/**
+ * Merge additional headers into every outgoing request.
+ * Useful for passing API keys or custom auth headers globally.
+ * Call with an empty object to clear all extra headers.
+ */
+export function setExtraHeaders(headers: Record<string, string>): void {
+  _extraHeaders = { ..._extraHeaders, ...headers };
+}
+
+/** Clear a single extra header key. */
+export function clearExtraHeader(key: string): void {
+  const { [key]: _removed, ...rest } = _extraHeaders;
+  _extraHeaders = rest;
 }
 
 function isRequest(input: RequestInfo | URL): input is Request {
@@ -335,7 +351,11 @@ export async function customFetch<T = unknown>(
     throw new TypeError(`customFetch: ${method} requests cannot have a body.`);
   }
 
-  const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  const headers = mergeHeaders(
+    isRequest(input) ? input.headers : undefined,
+    _extraHeaders,
+    headersInit,
+  );
 
   if (
     typeof init.body === "string" &&
